@@ -14,6 +14,7 @@
 - 输入视频或音频，输出同名 SRT；与视频同目录时 mpv 自动加载。
 - 自带环境安装脚本、术语表和故障排查文档。
 - 实测：8 分钟视频约 35 秒出字幕；90 分钟视频约 5–7 分钟。
+- 仅手动触发：`disable-model-invocation: true`，不会出现在模型自动技能目录中，在输入框键入 `/video-subtitle` 使用。
 
 用法、参数和质检标准见 [video-subtitle/SKILL.md](video-subtitle/SKILL.md)。
 

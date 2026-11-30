@@ -1,6 +1,8 @@
 ---
 name: video-subtitle
 description: 给中文视频或音频离线生成字幕，输出同名 .srt 供 mpv 等播放器自动加载；批量转写、重做、加领域热词、修时间轴、质检字幕时使用。音频不出本机，仅支持中文普通话。
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # 视频字幕

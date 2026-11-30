@@ -10,7 +10,7 @@
 python3 - <<'PY'
 src = open('scripts/win10.xml').read()
 net = '<interface type="network"><mac address="52:54:00:b4:f7:21"/><source network="default"/><model type="e1000e"/></interface>'
-xml = src.replace('__DISK_PATH__', '/var/lib/libvirt/images/win10.qcow2')
+xml = src.replace('__DISK_PATH__', '/path/to/win10.qcow2')   # 仅用于校验，路径不必真实存在
 xml = xml.replace('__MAC__', '52:54:00:b4:f7:21').replace('__NETWORK__', net)
 open('/tmp/render.xml', 'w').write(xml)
 PY
@@ -75,7 +75,7 @@ MAC 用 QEMU 的 `52:54:00` 前缀加随机三段，避免同网段冲突。
 
 ### 显示
 
-`<video><model type="qxl" .../></video>` 配 `<graphics type="spice" autoport="yes">`，监听地址显式写成 `127.0.0.1`：SPICE 不对外网暴露，只有本机能连。装系统时 `virt-viewer` 通过 libvirt 连接自动找到端口。
+`<video><model type="qxl" .../></video>` 配 `<graphics type="spice" autoport="yes">`，监听地址显式写成 `127.0.0.1`：SPICE 不对外网暴露，只有宿主机能连。装系统时 `virt-viewer` 通过 libvirt 连接自动找到端口。
 
 ### 输入与其它
 

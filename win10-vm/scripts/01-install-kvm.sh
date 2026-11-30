@@ -5,8 +5,6 @@
 set -euo pipefail
 
 RUN_USER="${SUDO_USER:-$USER}"
-RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-RUN_UID="$(id -u "$RUN_USER")"
 
 echo "==> [1/5] 检查 CPU 虚拟化支持"
 COUNT=$(grep -Ec '(vmx|svm)' /proc/cpuinfo || true)
@@ -46,7 +44,9 @@ virsh --version
 echo -n "    /dev/kvm 可写: "
 if sudo -u "$RUN_USER" test -w /dev/kvm; then echo "✓"; else echo "✗"; fi
 echo -n "    qemu:///session 可用: "
-if sudo -u "$RUN_USER" HOME="$RUN_HOME" XDG_RUNTIME_DIR="/run/user/$RUN_UID" \
+RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
+RUN_UID="$(id -u "$RUN_USER")"
+if sudo -u "$RUN_USER" HOME="${RUN_HOME:-$HOME}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$RUN_UID}" \
         virsh -c qemu:///session list >/dev/null 2>&1; then
     echo "✓"
 else

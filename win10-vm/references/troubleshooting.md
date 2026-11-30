@@ -24,7 +24,7 @@ virsh -c qemu:///system screenshot win10 /tmp/s.png  # 6. 画面
 | 症状 | 原因 | 处置 |
 |---|---|---|
 | `Failed to connect to socket to '/var/run/libvirt/libvirt-sock': 权限不够` | 当前 shell 不在 `libvirt` 组（`usermod` 只对新登录会话生效） | `sg libvirt -c "virsh -c qemu:///system list"` 过渡；或让用户注销重登，`id -nG` 里出现 `libvirt` 才算生效 |
-| `Cannot create user runtime directory '/run/user/1000/libvirt': 权限不够` | 用 `qemu:///session`，但当前 shell 不是登录会话，没有 `XDG_RUNTIME_DIR` | 改用 `qemu:///system`；确实要用 session 时在桌面终端里运行 |
+| `Cannot create user runtime directory '/run/user/<uid>/libvirt': 权限不够` | 用 `qemu:///session`，但当前 shell 不是登录会话，没有 `XDG_RUNTIME_DIR` | 改用 `qemu:///system`；确实要用 session 时在桌面终端里运行 |
 | `Failed to connect to the hypervisor`，没有任何细节 | libvirtd 没起，或三个模块化 socket 都没起 | `sudo systemctl start libvirtd`（或 `virtqemud.socket`），再 `systemctl is-active` |
 | `virsh` 命令不存在 | 软件包没装 | 回到 `scripts/01-install-kvm.sh` |
 
@@ -37,7 +37,7 @@ virsh -c qemu:///system screenshot win10 /tmp/s.png  # 6. 画面
 | `unsupported configuration: per-device boot elements cannot be used together with os/boot elements` | `<os>` 里的 `<boot dev>` 和设备上的 `<boot order>` 混用 | 删掉 `<os>` 里的 `<boot>`，只保留设备级 `order`；见 `domain-xml.md` |
 | `Relax-NG validity error : Extra element ... in interleave` | 设备里多了不存在的子元素或属性（如 `controller` 下的 `<model>`、`graphics` 的 `listen` 属性） | 按报错行号删掉非法元素；地址交给 libvirt 分配 |
 | `Failed to define domain ... unsupported configuration` | XML 结构合法但语义不合法 | 读完整报错，改 XML 后重跑 `02-create-vm.sh` |
-| 启动报磁盘权限错误 | 磁盘放在 `$HOME`（750），`libvirt-qemu` 读不到；AppArmor 也只放行标准目录 | 磁盘挪到 `/var/lib/libvirt/images/`，属主 `libvirt-qemu:kvm`、权限 644 |
+| 启动报磁盘权限错误 | 磁盘放在 `$HOME`（750），`libvirt-qemu` 读不到；AppArmor 也只放行标准目录 | 磁盘挪到镜像目录（默认 `/var/lib/libvirt/images`），属主 `libvirt-qemu:kvm`、权限 644 |
 | 启动报 ISO 权限错误 | ISO 在家目录，或权限不是 644 | `03-attach-iso.sh` 会复制到镜像目录；手动挂载时同样复制并 `chmod 644` |
 | 启动报 `Network 'default' is not active` | `default` 网络没启动 | `sudo virsh net-start default && sudo virsh net-autostart default` |
 | 启动报 `could not load PC BIOS` / `Display 'gtk' is not available` | 用的是用户态解包的 QEMU，缺固件与显示模块 | 停止这条路，按 `01-install-kvm.sh` 正常安装软件包 |
@@ -74,7 +74,7 @@ virsh -c qemu:///system screenshot win10 /tmp/s.png  # 6. 画面
 |---|---|---|
 | `change-media --eject --update` 报成功，`domblklist` 仍显示 ISO | `--update` 只改持久配置，运行中的光驱没变 | 用 `--live`（运行中）和 `--config`（持久）分别处理；脚本已按此写 |
 | `change-media` 报 `Device ... is already in use` | 先把 `--force` 补上，再检查是否指定了正确的 target（`sdb`） | `virsh domblklist win10` 确认 target 后再改 |
-| 想重装系统但光驱是空的 | ISO 被弹出了 | `virsh change-media win10 sdb --insert /var/lib/libvirt/images/Win10_22H2_Chinese_Simplified_x64.iso --config` |
+| 想重装系统但光驱是空的 | ISO 被弹出了 | `virsh change-media win10 sdb --insert <镜像目录>/Win10_22H2_Chinese_Simplified_x64.iso --config` |
 
 -----
 

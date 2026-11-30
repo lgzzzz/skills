@@ -97,14 +97,14 @@ sudo umount /mnt/win10iso
 
 ## 网络与代理
 
-本机能直连微软 CDN 时不需要代理。需要代理时：
+能直连微软 CDN 时不需要代理。需要代理时，把地址换成你自己的代理：
 
 ```bash
-# curl 走本地 SOCKS5（DNS 也交给代理解析）
-curl -L --socks5-hostname 127.0.0.1:10808 -C - -o win10.iso "<直链>"
+# curl 走 SOCKS5（DNS 也交给代理解析）
+curl -L --socks5-hostname <proxy-host>:<port> -C - -o win10.iso "<直链>"
 
 # aria2 走同一代理
-aria2c --all-proxy=socks5://127.0.0.1:10808 -x 16 -s 16 --continue=true -o win10.iso "<直链>"
+aria2c --all-proxy=socks5://<proxy-host>:<port> -x 16 -s 16 --continue=true -o win10.iso "<直链>"
 ```
 
-代理端口以本机实际配置为准。握手阶段如果走代理失败，先直连试一次：微软的校验接口对来源 IP 敏感。
+握手阶段如果走代理失败，先直连试一次：微软的校验接口对来源 IP 敏感。

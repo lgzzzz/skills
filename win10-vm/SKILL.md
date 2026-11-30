@@ -11,6 +11,8 @@ description: 在 Debian/Ubuntu 主机上用 KVM/QEMU + libvirt 创建、启动�
 
 以下命令都在本技能包根目录执行；把脚本复制到别处时，按实际路径调整 `scripts/` 前缀。
 
+**路径约定**：脚本不预设任何固定目录。镜像目录优先取 libvirt `default` 存储池的 `<path>`，取不到时用 `/var/lib/libvirt/images`，可用环境变量 `WIN10_IMAGE_DIR` 覆盖；ISO 由调用方显式传入路径；下载产物落在当前目录。
+
 -----
 
 ## 先确认这五件事
@@ -21,7 +23,7 @@ description: 在 Debian/Ubuntu 主机上用 KVM/QEMU + libvirt 创建、启动�
 | KVM 设备 | `ls -l /dev/kvm` | 文件不存在时无法加速，虚拟机跑不起来 |
 | 软件是否就绪 | `qemu-system-x86_64 --version`、`virsh --version` | 命令缺失就先做“装软件”一步 |
 | 是否有同名虚拟机 | `virsh -c qemu:///system list --all` | 已有 `win10` 时先问用户：复用、改名、还是重建（重建定义会丢掉旧域） |
-| 资源与图形会话 | `free -h`、`df -h /var/lib/libvirt/images`、`echo $DISPLAY $WAYLAND_DISPLAY` | 内存不足 8 GiB 或磁盘不足 100 GiB 时先和用户确认；无图形会话时只能截图推进安装 |
+| 资源与图形会话 | `free -h`、`df -h "${WIN10_IMAGE_DIR:-/var/lib/libvirt/images}"`、`echo $DISPLAY $WAYLAND_DISPLAY` | 内存不足 8 GiB 或磁盘不足 100 GiB 时先和用户确认；无图形会话时只能截图推进安装 |
 
 `/dev/kvm` 存在但不可写时，把用户加入 `kvm` 组（需要 root，见下一节）。
 
@@ -29,11 +31,11 @@ description: 在 Debian/Ubuntu 主机上用 KVM/QEMU + libvirt 创建、启动�
 
 ## 硬性前提：root
 
-装软件包、启用 libvirt、把镜像写进 `/var/lib/libvirt/images`、改用户组，都需要 root。DSH 的 shell 一般拿不到交互式密码，所以先选一条路径，不要硬闯：
+装软件包、启用 libvirt、把镜像写进镜像目录、改用户组，都需要 root。DSH 的 shell 一般拿不到交互式密码，所以先选一条路径，不要硬闯：
 
 1. `sudo -n true` 成功：直接执行，无需额外处理。
 2. 用户在终端里自己跑 `scripts/01-install-kvm.sh`（脚本会提示输入密码）。跑完让用户回一句“装好了”，再继续。
-3. 用户主动提供密码：临时写一个 700 权限的 askpass 脚本，`export SUDO_ASKPASS=...`，用 `sudo -A` 执行；**任务结束立即删除该文件**。密码不得写进任何交付文件、提交或命令历史。
+3. 用户主动提供密码：用 `mktemp` 建一个 700 权限的 askpass 脚本，`export SUDO_ASKPASS=<该路径>`，用 `sudo -A` 执行；**任务结束立即删除该文件**。密码不得写进任何交付文件、提交或命令历史。
 
 任何情况下都不要用“解包 .deb、在用户态直接跑 qemu-system-x86_64”来绕开 root：那条路的 QEMU 只带 `none`/`curses` 显示后端，缺 GTK/SDL/SPICE 模块与固件时会连续报 `Display 'gtk' is not available`、`could not load PC BIOS`，最终装不了系统。
 
@@ -45,7 +47,7 @@ description: 在 Debian/Ubuntu 主机上用 KVM/QEMU + libvirt 创建、启动�
 
 默认 `qemu:///system`：qemu 以 `libvirt-qemu` 身份常驻后台，关终端、退登录都不影响虚拟机，并自带 `default` NAT 网络。
 
-`qemu:///session` 是用户级实例，不要求组权限，但要求完整的登录会话环境。DSH 的 shell 通常不是登录会话，缺 `XDG_RUNTIME_DIR`，实测会报 `Cannot create user runtime directory '/run/user/1000/libvirt'`，因此不作为默认，只在 system 连接确认不可用时退回。
+`qemu:///session` 是用户级实例，不要求组权限，但要求完整的登录会话环境。自动化代理启动的 shell（如 DSH）通常不是登录会话，缺 `XDG_RUNTIME_DIR`，常见报错是 `Cannot create user runtime directory '/run/user/<uid>/libvirt'`，因此不作为默认，只在 system 连接确认不可用时退回。
 
 system 连接需要用户属于 `libvirt` 组。`usermod` 的组变更只对新登录会话生效；当前 shell 里直连会报 `Failed to connect to socket to '/var/run/libvirt/libvirt-sock': 权限不够`。两种过渡办法，任选其一：
 
@@ -80,7 +82,7 @@ virsh -c qemu:///system net-list --all          # default 网络应为 active，
 bash scripts/02-create-vm.sh
 ```
 
-脚本做三件事：在 `/var/lib/libvirt/images/` 建 80 GiB 精简置备的 qcow2、渲染 `win10.xml` 占位符、`virt-xml-validate` 通过后 `virsh define`。
+脚本做三件事：在镜像目录建 80 GiB 精简置备的 qcow2、渲染 `win10.xml` 占位符、`virt-xml-validate` 通过后 `virsh define`。镜像目录按上面的路径约定解析，脚本会打印实际使用的路径。
 
 **磁盘不要放在 `$HOME`**：家目录通常是 750，`libvirt-qemu` 不是属主，读不到盘；AppArmor 的 libvirt 配置也只放行标准镜像目录。两个因素叠加，放在家目录会在启动时报权限错误。
 
@@ -90,7 +92,7 @@ bash scripts/02-create-vm.sh
 
 ```bash
 virsh -c qemu:///system dominfo win10 | grep -E 'Name|State|Persistent'
-virsh -c qemu:///system domblklist win10        # sda 指向 /var/lib/libvirt/images/win10.qcow2
+virsh -c qemu:///system domblklist win10        # sda 指向镜像目录里的 win10.qcow2
 ```
 
 ### 3. 取得 Windows 10 ISO
@@ -113,7 +115,7 @@ aria2c -x 16 -s 16 -k 1M --continue=true --file-allocation=none \
 bash scripts/03-attach-iso.sh ./Win10_22H2_Chinese_Simplified_x64.iso
 ```
 
-脚本会把 ISO 复制到 `/var/lib/libvirt/images/`（qemu 在该目录才有读权限），挂到 `sdb` 光驱，然后启动。改光驱用 `--config`（持久）和 `--live`（运行中）两个层面；**不要用 `--update`**：它只改持久配置，运行中的光驱仍挂着旧媒体，输出却像是已经生效。
+脚本会把 ISO 复制到镜像目录（qemu 只在该目录有读权限），挂到 `sdb` 光驱，然后启动。改光驱用 `--config`（持久）和 `--live`（运行中）两个层面；**不要用 `--update`**：它只改持久配置，运行中的光驱仍挂着旧媒体，输出却像是已经生效。
 
 验证：
 
@@ -208,12 +210,15 @@ bash scripts/start-win10.sh -h   # 还有 status / stop / stop -f / eject 子命
 用户要求撤销时，按顺序执行并逐项确认：
 
 ```bash
+IMAGE_DIR="${WIN10_IMAGE_DIR:-/var/lib/libvirt/images}"
 virsh -c qemu:///system destroy win10 2>/dev/null || true
 virsh -c qemu:///system undefine win10 --nvram 2>/dev/null || virsh -c qemu:///system undefine win10
-sudo rm -f /var/lib/libvirt/images/win10.qcow2
-sudo sh -c 'rm -f /var/lib/libvirt/images/Win10_*.iso'   # 镜像目录是 711，通配符要在 root 的 shell 里展开
-rm -f /tmp/.dsh_askpass.sh
+sudo rm -f "$IMAGE_DIR/win10.qcow2"
+sudo sh -c "rm -f '$IMAGE_DIR'/Win10_*.iso"   # 镜像目录通常是 711，通配符要在 root 的 shell 里展开
+[ -n "${SUDO_ASKPASS:-}" ] && rm -f "$SUDO_ASKPASS"
 ```
+
+`IMAGE_DIR` 要和在 `02-create-vm.sh` 里解析出的目录一致；不确定时直接看脚本输出。
 
 卸载软件包是另一件事，先问用户是否真的要删（会连带影响其它虚拟机）：
 
@@ -235,8 +240,8 @@ sudo apt remove --purge qemu-kvm qemu-utils libvirt-daemon-system libvirt-client
 <details>
 <summary>Dev Note</summary>
 
-流程与参数来自 2026-11-09 在本机（Ubuntu 24.04、QEMU 8.2.2、libvirt 10.0.0、30 GiB 内存、16 线程）上完成的一次真实安装：Windows 10 22H2 简体中文 x64 装机成功并进入桌面。XML 已用 `virt-xml-validate` 校验通过；ISO 直链脚本在 2026-11-30 复测可生成可下载的链接（HTTP 206）。
+流程与参数在 Ubuntu 24.04、QEMU 8.2.2、libvirt 10.0.0 上完成过真实安装：Windows 10 22H2 简体中文 x64 装机成功并进入桌面。XML 通过 `virt-xml-validate`；ISO 直链脚本能生成可下载的链接（HTTP 206）。
 
-`change-media --update` 只改持久配置这一点，是在同一台机器上实测得出的：弹出后 `domblklist` 仍显示 ISO，直到改用 `--live` 才真正弹出。
+`change-media --update` 只改持久配置：弹出后 `domblklist` 仍显示 ISO，改用 `--live` 才真正弹出。
 
 </details>

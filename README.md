@@ -7,6 +7,7 @@
 | 技能 | 用途 |
 |---|---|
 | [video-subtitle](video-subtitle/) | 给中文视频/音频离线生成字幕，输出同名 `.srt` 供 mpv 自动加载；支持批量、领域热词、时间轴修整与质检 |
+| [win10-vm](win10-vm/) | 在 Debian/Ubuntu 上用 KVM/QEMU + libvirt 创建 Windows 10 虚拟机，含官方 ISO 直链获取、装机收尾与排查 |
 
 ### video-subtitle
 
@@ -17,6 +18,15 @@
 - 仅手动触发：`disable-model-invocation: true`，不会出现在模型自动技能目录中，在输入框键入 `/video-subtitle` 使用。
 
 用法、参数和质检标准见 [video-subtitle/SKILL.md](video-subtitle/SKILL.md)。
+
+### win10-vm
+
+- 机型 q35 + SeaBIOS，磁盘 SATA(AHCI)、网卡 e1000e：Windows 安装盘自带驱动，不需要 virtio 驱动 ISO。
+- 自带脚本：安装 kvm/libvirt、建 qcow2 与定义域、挂 ISO 开机、装机后弹盘、日常启停；另有官方 ISO 直链脚本与 domain XML 模板。
+- 关键约束：装软件包与写 `/var/lib/libvirt/images` 需要 root；磁盘不能放家目录；改光驱用 `--config`/`--live`，不要用 `--update`。
+- 实测：Ubuntu 24.04、QEMU 8.2.2、libvirt 10.0.0 上完成过一次真实安装。
+
+用法、规格取舍与排查表见 [win10-vm/SKILL.md](win10-vm/SKILL.md)。
 
 ## 安装
 
@@ -32,6 +42,7 @@ DSH 从以下位置发现技能（按优先级）：
 ```bash
 git clone https://github.com/lgzzzz/skills.git ~/skills
 cp -r ~/skills/video-subtitle ~/.dsh/skills/
+cp -r ~/skills/win10-vm ~/.dsh/skills/
 ```
 
 更新时先 `git -C ~/skills pull`，再重新复制对应目录。技能依赖和验证方式写在各自 `SKILL.md` 里；`video-subtitle` 首次使用需要按 `scripts/setup.sh` 下载模型。

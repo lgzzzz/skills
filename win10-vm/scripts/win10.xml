@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<!--
+  Windows 10 虚拟机模板（libvirt domain XML）
+  规格：12 GiB 内存 / 6 vCPU / 80 GiB qcow2 磁盘 / q35 机型 / SeaBIOS 固件
+  设计取舍：磁盘走 SATA(AHCI)、网卡走 e1000e —— Windows 安装盘自带驱动，
+            安装时无需加载 virtio 驱动 ISO，插盘即可装。
+  占位符由 02-create-vm.sh 替换：__DISK_PATH__ __MAC__ __NETWORK__
+-->
+<domain type="kvm">
+  <name>win10</name>
+  <title>Windows 10</title>
+  <description>Windows 10 on KVM (q35 + SeaBIOS + SATA AHCI + e1000e)</description>
+  <memory unit="GiB">12</memory>
+  <currentMemory unit="GiB">12</currentMemory>
+  <vcpu placement="static">6</vcpu>
+
+  <os>
+    <type arch="x86_64" machine="q35">hvm</type>
+  </os>
+
+  <features>
+    <acpi/>
+    <apic/>
+    <hyperv mode="custom">
+      <relaxed state="on"/>
+      <vapic state="on"/>
+      <spinlocks state="on" retries="8191"/>
+      <vpindex state="on"/>
+      <runtime state="on"/>
+      <synic state="on"/>
+      <stimer state="on"/>
+      <frequencies state="on"/>
+      <tlbflush state="on"/>
+      <ipi state="on"/>
+    </hyperv>
+  </features>
+
+  <cpu mode="host-passthrough" check="none" migratable="on">
+    <topology sockets="1" dies="1" cores="6" threads="1"/>
+    <feature policy="disable" name="hypervisor"/>
+  </cpu>
+
+  <!-- Windows 用本地时间，否则时区会差 8 小时 -->
+  <clock offset="localtime">
+    <timer name="rtc" tickpolicy="catchup"/>
+    <timer name="pit" tickpolicy="delay"/>
+    <timer name="hpet" present="no"/>
+    <timer name="hypervclock" present="yes"/>
+  </clock>
+
+  <on_poweroff>destroy</on_poweroff>
+  <on_reboot>restart</on_reboot>
+  <on_crash>destroy</on_crash>
+
+  <pm>
+    <suspend-to-mem enabled="no"/>
+    <suspend-to-disk enabled="no"/>
+  </pm>
+
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+
+    <!-- 系统盘：80 GiB，qcow2 精简置备（实际占用随写入增长） -->
+    <disk type="file" device="disk">
+      <driver name="qemu" type="qcow2" discard="unmap"/>
+      <source file="__DISK_PATH__"/>
+      <target dev="sda" bus="sata"/>
+      <boot order="2"/>
+      <address type="drive" controller="0" bus="0" target="0" unit="0"/>
+    </disk>
+
+    <!-- 安装光盘位：空托盘。ISO 到位后用 03-attach-iso.sh 挂载 -->
+    <disk type="file" device="cdrom">
+      <driver name="qemu" type="raw"/>
+      <target dev="sdb" bus="sata"/>
+      <boot order="1"/>
+      <readonly/>
+      <address type="drive" controller="0" bus="0" target="0" unit="1"/>
+    </disk>
+
+    <controller type="sata" index="0">
+      <address type="pci" domain="0x0000" bus="0x00" slot="0x1f" function="0x2"/>
+    </controller>
+    <controller type="pci" index="0" model="pcie-root"/>
+    <controller type="pci" index="1" model="pcie-root-port">
+      <target chassis="1" port="0x10"/>
+      <address type="pci" domain="0x0000" bus="0x00" slot="0x02" function="0x0"/>
+    </controller>
+
+__NETWORK__
+
+    <serial type="pty">
+      <target type="isa-serial" port="0"/>
+    </serial>
+
+    <console type="pty">
+      <target type="serial" port="0"/>
+    </console>
+
+    <!-- QXL 显卡：SPICE 下体验最好；装完系统建议装 spice-guest-tools 解锁自适应分辨率 -->
+    <video>
+      <model type="qxl" ram="65536" vram="65536" vgamem="65536" heads="1" primary="yes"/>
+      <address type="pci" domain="0x0000" bus="0x00" slot="0x01" function="0x0"/>
+    </video>
+
+    <graphics type="spice" autoport="yes">
+      <listen type="address" address="127.0.0.1"/>
+      <image compression="off"/>
+    </graphics>
+
+    <sound model="ich9">
+      <address type="pci" domain="0x0000" bus="0x00" slot="0x1b" function="0x0"/>
+    </sound>
+
+    <input type="tablet" bus="usb"/>
+    <input type="keyboard" bus="usb"/>
+    <input type="mouse" bus="usb"/>
+
+    <controller type="usb" index="0" model="qemu-xhci" ports="15"/>
+
+    <memballoon model="virtio"/>
+  </devices>
+</domain>

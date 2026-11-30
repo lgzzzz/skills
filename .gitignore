@@ -1,0 +1,10 @@
+# 系统 / 编辑器文件
+.DS_Store
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# 技能运行时产物（中间音频、备份、字幕）
+.subtitle/

@@ -16,8 +16,8 @@
     <outdir>/<视频名>.srt
     <outdir>/.subtitle/audio/<视频名>.wav          # 16k 单声道中间音频（可复用）
 
-依赖：ffmpeg、funasr、torch（CPU 版）以及本地模型目录。
-首次配置运行 setup.sh；已有环境见本技能 SKILL.md。
+依赖：ffmpeg、Python 3.10+。首次使用运行 scripts/setup.sh，它会把
+venv、funasr/torch 与模型安装到本技能目录下的 .runtime/，不读取仓库外文件。
 """
 
 from __future__ import annotations
@@ -32,6 +32,11 @@ import sys
 import time
 import wave
 from pathlib import Path
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+RUNTIME_DIR = Path(
+    os.environ.get("VIDEO_SUBTITLE_HOME", str(SKILL_DIR / ".runtime"))
+).expanduser()
 
 VIDEO_EXTS = {
     ".mp4", ".mkv", ".webm", ".avi", ".mov", ".flv",
@@ -62,7 +67,7 @@ def fmt_dur(sec: float) -> str:
 
 
 def resolve_models(explicit: str | None, need_punc: bool, required: bool = True) -> Path | None:
-    """按优先级找模型目录：--models → $VIDEO_SUBTITLE_MODELS → ~/do-work/models → ~/.local/share。"""
+    """按优先级找模型目录：--models → $VIDEO_SUBTITLE_MODELS → <技能>/.runtime/models。"""
     cands: list[Path] = []
     if explicit:
         cands.append(Path(explicit).expanduser())
@@ -70,8 +75,8 @@ def resolve_models(explicit: str | None, need_punc: bool, required: bool = True)
     if env:
         cands.append(Path(env).expanduser())
     cands += [
-        Path.home() / "do-work" / "models",
-        Path.home() / ".local" / "share" / "video-subtitle" / "models",
+        RUNTIME_DIR / "models",
+        SKILL_DIR / "models",
     ]
     for cand in cands:
         if all((cand / name).is_dir() for name in MODEL_DIRS):
@@ -83,7 +88,7 @@ def resolve_models(explicit: str | None, need_punc: bool, required: bool = True)
     sys.exit(
         f"找不到模型目录（需要 {wanted}）。\n"
         f"已查找：{', '.join(str(c) for c in cands)}\n"
-        "先用 setup.sh 安装，或用 --models 指定目录。"
+        "先运行 scripts/setup.sh，或用 --models 指定目录。"
     )
 
 

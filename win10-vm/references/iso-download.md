@@ -47,7 +47,7 @@ x32 直链: https://software.download.prss.microsoft.com/dbazure/Win10_22H2_Chin
 
 ```bash
 aria2c -x 16 -s 16 -k 1M --continue=true --file-allocation=none \
-  -d ~/下载 -o Win10_22H2_Chinese_Simplified_x64.iso "<直链>"
+  -d . -o Win10_22H2_Chinese_Simplified_x64.iso "<直链>"
 ```
 
 单线程 curl 在长途链路上常常只有 0.2 MB/s，16 线程能到 4~6 MB/s。`--file-allocation=none` 让进度可以直接看文件实际占用；`--continue=true` 支持断点续传。
@@ -57,7 +57,7 @@ aria2c -x 16 -s 16 -k 1M --continue=true --file-allocation=none \
 ```bash
 curl -L -C - --retry 5 --retry-all-errors \
   -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \
-  -o ~/下载/Win10_22H2_Chinese_Simplified_x64.iso "<直链>"
+  -o ./Win10_22H2_Chinese_Simplified_x64.iso "<直链>"
 ```
 
 下载耗时按 10~20 分钟估算（6 GB、4~6 MB/s）。放到后台跑，用文件大小判断进度，不要阻塞在一条命令里。
@@ -67,7 +67,7 @@ curl -L -C - --retry 5 --retry-all-errors \
 ## 校验
 
 ```bash
-f=~/下载/Win10_22H2_Chinese_Simplified_x64.iso
+f=./Win10_22H2_Chinese_Simplified_x64.iso
 stat -c '%s bytes' "$f"      # 应为 6096424960
 file "$f"                    # ISO 9660 CD-ROM filesystem data
 ```

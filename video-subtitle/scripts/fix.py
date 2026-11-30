@@ -18,7 +18,7 @@
 默认备份目录：<字幕目录>/.subtitle/backup
 
 用法：
-    python fix.py --base ~/videos
+    python fix.py --base "视频目录"
     python fix.py a.srt b.srt --min-dur 1.0 --max-dur 7
     python fix.py --base . --terms medical-insurance.json
     python fix.py --base . --no-text

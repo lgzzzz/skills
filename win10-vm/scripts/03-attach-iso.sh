@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # 第 3 步：挂载 Windows 10 ISO 并开机
 # 用法：bash 03-attach-iso.sh [ISO 路径]
-#   不给参数时默认用 ~/下载/Win10_22H2_Chinese_Simplified_x64.iso
+#   不给参数时默认用当前目录的 Win10_22H2_Chinese_Simplified_x64.iso
 #   需要 root：ISO 要复制到 /var/lib/libvirt/images 才能被 qemu 读取；
 #   镜像已在该目录时，只需要 libvirt 组权限。
 #
 # 流程：挂 ISO → 启动 → 在 virt-viewer/virt-manager 里完成安装
 set -euo pipefail
 
-DEFAULT_ISO="$HOME/下载/Win10_22H2_Chinese_Simplified_x64.iso"
+DEFAULT_ISO="./Win10_22H2_Chinese_Simplified_x64.iso"
 ISO="${1:-$DEFAULT_ISO}"
 
 if [ ! -f "$ISO" ]; then
@@ -93,8 +93,7 @@ cat <<EOF
 
 装完系统后建议（可选）：
    1) 在虚拟机里安装 spice-guest-tools（自适应分辨率、剪贴板互通）：
-      ~/下载/drivers/spice-guest-tools-latest.exe
-      用 virt-manager 的「发送文件」或先挂成第二个 ISO/USB 传进去
+      用 virt-manager 的「发送文件」传进去，或先挂成第二个 ISO/USB
    2) 安装完成后把光驱弹出，避免每次从光盘引导：
       bash 04-eject-iso.sh
 ────────────────────────────────────────────

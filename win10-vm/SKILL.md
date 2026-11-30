@@ -100,7 +100,7 @@ virsh -c qemu:///system domblklist win10        # sda 指向 /var/lib/libvirt/im
 ```bash
 python3 scripts/win10-iso-url.py            # 打印简体中文 x64 直链
 aria2c -x 16 -s 16 -k 1M --continue=true --file-allocation=none \
-  -d ~/下载 -o Win10_22H2_Chinese_Simplified_x64.iso "<直链>"
+  -d . -o Win10_22H2_Chinese_Simplified_x64.iso "<直链>"
 ```
 
 直链过期或换 IP 会返回 403，重新生成即可。简体中文 x64 镜像为 6,096,424,960 字节（约 6.1 GB）；下载完先核对字节数，再挂载。用户已有 ISO 时直接问清路径，不必再下载。
@@ -110,7 +110,7 @@ aria2c -x 16 -s 16 -k 1M --continue=true --file-allocation=none \
 ### 4. 挂 ISO 并开机
 
 ```bash
-bash scripts/03-attach-iso.sh ~/下载/Win10_22H2_Chinese_Simplified_x64.iso
+bash scripts/03-attach-iso.sh ./Win10_22H2_Chinese_Simplified_x64.iso
 ```
 
 脚本会把 ISO 复制到 `/var/lib/libvirt/images/`（qemu 在该目录才有读权限），挂到 `sdb` 光驱，然后启动。改光驱用 `--config`（持久）和 `--live`（运行中）两个层面；**不要用 `--update`**：它只改持久配置，运行中的光驱仍挂着旧媒体，输出却像是已经生效。

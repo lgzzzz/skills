@@ -8,18 +8,17 @@
 #   bash setup.sh --models-only   # 只下载模型
 #
 # 环境变量：
-#   VIDEO_SUBTITLE_HOME  安装根目录（默认 ~/.local/share/video-subtitle）
+#   VIDEO_SUBTITLE_HOME  运行时根目录（默认 <技能目录>/.runtime）
 #   PYTHON               创建 venv 用的解释器（默认 python3）
 #   PIP_INDEX            PyPI 镜像，例如 https://mirrors.aliyun.com/pypi/simple/
 #   TORCH_INDEX          torch 轮子索引（默认 PyTorch 官方 CPU 源）
 #
-# 装好后把这两行加到 shell 配置里，或每次命令前传 --models：
-#   export VIDEO_SUBTITLE_PYTHON="$VIDEO_SUBTITLE_HOME/venv/bin/python"
-#   export VIDEO_SUBTITLE_MODELS="$VIDEO_SUBTITLE_HOME/models"
+# 所有运行时文件（venv、模型、缓存）都落在该目录内，技能不读取仓库外路径。
 
 set -euo pipefail
 
-ROOT="${VIDEO_SUBTITLE_HOME:-$HOME/.local/share/video-subtitle}"
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${VIDEO_SUBTITLE_HOME:-$SKILL_DIR/.runtime}"
 PY="${PYTHON:-python3}"
 PIP_INDEX="${PIP_INDEX:-}"
 TORCH_INDEX="${TORCH_INDEX:-https://download.pytorch.org/whl/cpu}"
@@ -122,6 +121,5 @@ fi
 echo
 check || true
 echo
-echo "使用时："
-echo "  export VIDEO_SUBTITLE_PYTHON=\"$VPY\""
-echo "  export VIDEO_SUBTITLE_MODELS=\"$MODELS\""
+echo "运行时目录：$ROOT"
+echo "按 SKILL.md 使用；如需覆盖模型目录，给 subtitle.py 传 --models <dir>。"

@@ -1,33 +1,35 @@
 # 故障排查与调参
 
+下文 `$SKILL` 指本技能目录。运行时文件都在 `$SKILL/.runtime/`，不需要仓库外的路径。
+
 ## 环境
 
 ### 找不到模型目录
 
-`subtitle.py` 按顺序找：`--models` → `$VIDEO_SUBTITLE_MODELS` → `~/do-work/models` →
-`~/.local/share/video-subtitle/models`。每个目录下必须同时有
+`subtitle.py` 按顺序找：`--models` → `$VIDEO_SUBTITLE_MODELS` → `$SKILL/.runtime/models`。
+每个目录下必须同时有
 `seaco-paraformer/`、`fsmn-vad/`（启用标点时还有 `ct-punc/`）。
 
 确认目录里有 `model.pt`，而不只是配置：
 
 ```bash
-ls ~/do-work/models/*/model.pt
+ls "$SKILL/.runtime/models"/*/model.pt
 ```
 
 ### 没有 Python 依赖
 
 ```bash
-~/do-work/.venv/bin/python -c "import funasr, torch; print(funasr.__version__, torch.__version__)"
+"$SKILL/.runtime/venv/bin/python" -c "import funasr, torch; print(funasr.__version__, torch.__version__)"
 ```
 
-失败时先运行 `bash scripts/setup.sh --check`，再运行 `bash scripts/setup.sh`。
-新机器需要 Python 3.10+、ffmpeg、约 3 GB 磁盘。
+失败时先运行 `bash "$SKILL/scripts/setup.sh" --check`，再运行 `bash "$SKILL/scripts/setup.sh"`。
+环境需要 Python 3.10+、ffmpeg、约 3 GB 磁盘。
 
 ### 下载慢或中断
 
 - 模型来自 ModelScope，不是 HuggingFace；用 `modelscope download` 可以断点续传。
 - 重新执行 `setup.sh` 会跳过已有 `model.pt`，只补缺失部分。
-- pip 慢时用镜像：`PIP_INDEX=https://mirrors.aliyun.com/pypi/simple/ bash setup.sh`。
+- pip 慢时用镜像：`PIP_INDEX=https://mirrors.aliyun.com/pypi/simple/ bash "$SKILL/scripts/setup.sh"`。
 - `model.pt` 大小约 944 MB（SeACo）、1.1 GB（ct-punc）；下载不完整时删除该目录重下。
 
 ## 转写
@@ -49,14 +51,14 @@ ffmpeg -i 视频.mp4 -af volumedetect -f null - 2>&1 | grep mean_volume
 
 ### 长视频看起来卡住
 
-`model.generate` 是阻塞调用，90 分钟视频在这台 16 核 CPU 上约 5–7 分钟，
+`model.generate` 是阻塞调用，90 分钟视频在 16 核 CPU 上约 5–7 分钟，
 期间只在开始/结束打印。不要中断；中断后中间音频保留，重跑会复用。
 
 ### 想提速
 
 - 不要重复跑 `--overwrite`；只改文本/时间轴用 `fix.py`，它是秒级。
 - 线程数由 torch 自动使用全部核心，环境变量 `OMP_NUM_THREADS` 可限制（通常不必）。
-- 模型固定为 CPU int8 路径，这台机器没有可用 CUDA。
+- 模型固定为 CPU int8 路径，不检测或使用 CUDA。
 
 ## 字幕显示
 
@@ -120,4 +122,4 @@ ASR 本身的错误率约 3–5%，规则无法根治。按顺序处理：
 - 中间音频：`<输出目录>/.subtitle/audio/*.wav`，90 分钟视频约 170 MB；
   成功后可加 `--clean-audio`，或手动删除。
 - 备份：`<输出目录>/.subtitle/backup/{raw,timing}/`，确认字幕无误后可删。
-- 模型：`~/do-work/models` 约 2 GB，只有 faster-whisper 的 2.9 GB 是旧方案遗留，可删。
+- 运行时：`$SKILL/.runtime/` 含 venv 与模型，约 2.5 GB；不再使用时整个目录删除即可，`setup.sh` 可重装。

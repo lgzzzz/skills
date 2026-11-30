@@ -5,7 +5,7 @@
 只依赖标准库和 ffprobe，可对任意 SRT 运行。
 
 用法：
-    python qa.py --base ~/videos
+    python qa.py --base "视频目录"
     python qa.py a.srt b.srt
     python qa.py --base . --json
     python qa.py --base . --sample 5

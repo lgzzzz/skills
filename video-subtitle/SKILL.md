@@ -8,7 +8,7 @@ user-invocable: true
 # 视频字幕
 
 用本地 FunASR（SeACo-Paraformer + fsmn-vad 断句 + ct-punc 标点）把视频转成同名 `.srt`。
-本机已跑通 7 个视频、281.7 分钟音频，20.6 分钟转完，mpv 自动加载 7/7。
+已验证 7 个视频、281.7 分钟音频，20.6 分钟转完，mpv 自动加载 7/7。
 
 ## 适用范围
 
@@ -18,17 +18,16 @@ user-invocable: true
 
 ## 环境
 
-下文 `$SKILL` 指本技能目录（`skill` 工具返回的 base directory）。
+下文 `$SKILL` 指本技能目录（`skill` 工具返回的 base directory）。技能自带全部脚本，运行时只使用技能目录内的 `.runtime/`：
 
 ```bash
-PY="${VIDEO_SUBTITLE_PYTHON:-$HOME/do-work/.venv/bin/python}"
-[ -x "$PY" ] || PY="$HOME/.local/share/video-subtitle/venv/bin/python"
+PY="$SKILL/.runtime/venv/bin/python"
 ```
 
-- 本机已有 `~/do-work/.venv`（funasr 1.4.27 + torch 2.15 CPU）和 `~/do-work/models`，可直接用。
-- 模型目录自动查找：`$VIDEO_SUBTITLE_MODELS` → `~/do-work/models` → `~/.local/share/video-subtitle/models`。
-- 环境缺失时运行 `bash "$SKILL/scripts/setup.sh"`（首次约 2.5 GB 下载，`--check` 只体检）。
-- 不要再用 `zimu`/faster-whisper 旧方案：中文错字多、CPU 慢。
+- 首次使用运行 `bash "$SKILL/scripts/setup.sh"`：在 `$SKILL/.runtime/` 下创建 venv、安装 funasr/torch，并下载模型（约 2.5 GB）。
+- 模型固定放在 `$SKILL/.runtime/models/`；脚本不会读取仓库或本机其他位置。
+- 需要把运行时放到别处时，设置 `VIDEO_SUBTITLE_HOME`，或用 `--models` 指定模型目录。
+- 前置条件：Python 3.10+、ffmpeg；安装过程需要网络。
 
 ## 流程
 
@@ -96,4 +95,4 @@ mpv "视频.mp4"    # 同名 srt 自动加载；v 开关字幕，j 切轨
 - 医保/理赔场景术语表：`references/terms-medical-insurance.json`
 - 脚本：`scripts/subtitle.py`（转写）、`scripts/fix.py`（修整）、`scripts/qa.py`（质检）、`scripts/setup.sh`（环境）
 
-本机实测转写速度 13–30x 实时（受视频长度和机器负载影响）；8.4 分钟视频从抽音频到出 SRT 约 35 秒。
+参考速度：16 核 CPU 上 13–30x 实时（受视频长度和负载影响）；8.4 分钟视频约 35 秒，90 分钟视频约 5–7 分钟。
